@@ -1,0 +1,72 @@
+import cv2
+import face_recognition
+import os
+import numpy as np
+
+# ---- Load known faces ----
+from encode_faces import known_encodings, known_names
+
+# ---- Initialize webcam ----
+cap = cv2.VideoCapture(0)  # 0 = default webcam
+
+while True:
+    ret, frame = cap.read()
+    if not ret:
+        break
+    
+    # Resize frame for faster processing
+    small_frame = cv2.resize(frame, (0, 0), fx=0.5, fy=0.5)
+    rgb_frame = cv2.cvtColor(small_frame, cv2.COLOR_BGR2RGB)
+    
+    # Detect faces
+    faces_loc = face_recognition.face_locations(rgb_frame)
+    faces_enc = face_recognition.face_encodings(rgb_frame, faces_loc)
+    
+    # Loop through faces
+    for encode_face, face_loc in zip(faces_enc, faces_loc):
+        matches = face_recognition.compare_faces(known_encodings, encode_face)
+        face_dist = face_recognition.face_distance(known_encodings, encode_face)
+        best_match = np.argmin(face_dist)
+        
+        y1, x2, y2, x1 = [v*2 for v in face_loc]  # scale back to original frame size
+        if matches[best_match]:
+            name = known_names[best_match].upper()
+            color = (0, 255, 0)  # green for known
+        else:
+            name = "Unknown"
+            color = (0, 0, 255)  # red for unknown
+        
+        # Draw box and name
+        cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
+        cv2.putText(frame, name, (x1, y2 + 25), cv2.FONT_HERSHEY_SIMPLEX, 1, color, 2)
+    
+    # Show frame
+    cv2.imshow("Face Recognition", frame)
+    
+    # Quit with 'q'
+    if cv2.waitKey(1) & 0xFF == ord('q'):
+        break
+
+cap.release()
+cv2.destroyAllWindows()
+import 
+face_recognition
+import cv2
+import os
+import numpy as np
+
+dataset_path = "../dataset"  # dataset folder ka path
+
+known_encodings = []
+known_names = []
+
+for file in os.listdir(dataset_path):
+    if file.endswith((".jpg", ".jpeg", ".png")):
+        img_path = os.path.join(dataset_path, file)
+        img = face_recognition.load_image_file(img_path)
+        encodings = face_recognition.face_encodings(img)
+        if encodings:  # Only if face detected
+            known_encodings.append(encodings[0])
+            known_names.append(os.path.splitext(file)[0])
+            
+print("✅ Known faces loaded:", known_names)
